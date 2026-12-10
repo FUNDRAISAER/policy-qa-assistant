@@ -1,0 +1,97 @@
+import json
+from pathlib import Path
+
+from app.loader import load_chunks
+from app.qa import NOT_FOUND, QAService, _parse_json
+from app.retriever import Retriever, normalise
+
+POLICY_DIR = Path(__file__).resolve().parent.parent / "data" / "policies"
+
+
+class FakeLLM:
+    def __init__(self, reply: str) -> None:
+        self.reply = reply
+
+    def complete(self, system: str, user: str) -> str:
+        return self.reply
+
+
+def make_service(llm) -> QAService:
+    return QAService(Retriever(load_chunks(POLICY_DIR)), llm)
+
+
+def top_sections(question: str, k: int) -> list[tuple[str, str]]:
+    retriever = Retriever(load_chunks(POLICY_DIR))
+    return [(c.source, c.section) for c, _ in retriever.search(question, k=k)]
+
+
+# --- loader ---
+def test_loads_all_ten_policy_files():
+    assert len({c.source for c in load_chunks(POLICY_DIR)}) == 10
+
+
+def test_every_chunk_is_citable():
+    for chunk in load_chunks(POLICY_DIR):
+        assert chunk.source.endswith(".md")
+        assert chunk.section
+        assert chunk.text.strip()
+
+
+# --- retriever ---
+def test_normalise_strips_plurals_and_stop_words():
+    assert normalise("The taxis claims") == ["taxi", "claim"]
+
+
+def test_taxi_question_reaches_both_claims_chunks():
+    top = top_sections("How do I claim a taxi fare on a business trip?", k=5)
+    assert ("04_business_travel_policy.md", "6. Claims") in top
+    assert ("05_expense_reimbursement_policy.md", "2. Submitting claims") in top
+
+
+def test_regression_lost_laptop_chunk_within_top_10():
+    # Ranked 8th: the reason the service retrieves k=10, not 5.
+    top = top_sections("I lost my work laptop. What should I do?", k=10)
+    assert ("06_it_equipment_and_security_policy.md", "2. Loss or theft") in top
+
+
+def test_regression_hotel_approvals_chunk_within_top_10():
+    q = "A hotel costing NGN 70,000 per night on a domestic work trip. Who needs to approve my claim?"
+    top = top_sections(q, k=10)
+    assert ("05_expense_reimbursement_policy.md", "3. Approvals") in top
+
+
+# --- QA service ---
+def test_valid_answer_maps_excerpt_number_to_real_citation():
+    reply = json.dumps({"answered": True, "answer": "20 days", "sources": [1]})
+    result = make_service(FakeLLM(reply)).ask("How many days of annual leave do I get?")
+    assert result.answered
+    assert len(result.citations) == 1
+    assert result.citations[0].source.endswith(".md")
+
+
+def test_invented_citation_number_means_no_answer():
+    reply = json.dumps({"answered": True, "answer": "made up", "sources": [99]})
+    result = make_service(FakeLLM(reply)).ask("How many days of annual leave do I get?")
+    assert not result.answered
+    assert result.answer == NOT_FOUND
+    assert result.citations == []
+
+
+def test_model_refusal_passes_through_without_citations():
+    reply = json.dumps({"answered": False, "answer": "Not covered", "sources": []})
+    result = make_service(FakeLLM(reply)).ask("What is the dress code?")
+    assert not result.answered
+    assert result.citations == []
+
+
+def test_question_with_no_keyword_overlap_never_calls_llm():
+    class MustNotBeCalled:
+        def complete(self, system: str, user: str) -> str:
+            raise AssertionError("LLM should not be called")
+
+    result = make_service(MustNotBeCalled()).ask("zzzzqqqq xyzzy")
+    assert not result.answered
+
+
+def test_parse_json_tolerates_markdown_fences():
+    assert _parse_json('```json\n{"answered": false}\n```') == {"answered": False}
