@@ -222,3 +222,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .env
+
+# Local documentation and editor settings
+TECHNICAL_DOCUMENTATION.md
+.vscode/
+
+# Generated evaluation results
+eval/results.csv
