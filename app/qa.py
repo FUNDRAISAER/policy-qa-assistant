@@ -126,7 +126,10 @@ class QAService:
         if not data.get("answered"):
             return Answer(False, NOT_FOUND, [])
 
-        answer_text = str(data.get("answer", ""))
+        answer_text = str(data.get("answer", "")).strip()
+        if not answer_text:
+            return Answer(False, NOT_FOUND, [])
+
         citations: list[Citation] = []
         for number, quote in _read_sources(data.get("sources"), len(hits)):
             chunk = hits[number - 1][0]

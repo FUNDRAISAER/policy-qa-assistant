@@ -125,3 +125,15 @@ def test_question_with_no_keyword_overlap_never_calls_llm():
 
 def test_parse_json_tolerates_markdown_fences():
     assert _parse_json('```json\n{"answered": false}\n```') == {"answered": False}
+
+
+def test_empty_answered_text_is_refused():
+    reply = json.dumps({
+        "answered": True,
+        "answer": "   ",
+        "sources": [{"excerpt": 1, "quote": ""}],
+    })
+    result = make_service(FakeLLM(reply)).ask("How many days of annual leave do I get?")
+    assert not result.answered
+    assert result.answer == NOT_FOUND
+    assert result.citations == []
