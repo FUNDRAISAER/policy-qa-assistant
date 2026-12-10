@@ -1,0 +1,276 @@
+[
+  {
+    "id": 1,
+    "question": "How many days of annual leave do I get after my probation ends?",
+    "should_refuse": false,
+    "expected_sources": [
+      "01_annual_leave_policy.md"
+    ],
+    "expected": "20 working days (25 after more than 5 years of service)",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "Full-time employees receive 20 working days of paid annual leave per calendar year after completing probation. Employees with more than 5 years of continuous service receive 25 working days. Part-time employees receive leave in proportion to their contracted hours.",
+      "citations": [
+        {
+          "source": "01_annual_leave_policy.md",
+          "section": "3. Entitlement"
+        }
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "question": "How many unused leave days can I carry over into next year, and when do I have to use them?",
+    "should_refuse": false,
+    "expected_sources": [
+      "01_annual_leave_policy.md"
+    ],
+    "expected": "Up to 5 days, must be used by 31 March or they are lost",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "Up to 5 unused annual leave days can be carried over into the next calendar year, and carried-over days must be used by 31 March; any carried-over days not used by then are lost. Days above the 5-day limit are lost at the end of the year unless the Head of People approves an exception in writing.",
+      "citations": [
+        {
+          "source": "01_annual_leave_policy.md",
+          "section": "5. Carrying over leave"
+        }
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "question": "When do I need a medical certificate for sick leave?",
+    "should_refuse": false,
+    "expected_sources": [
+      "02_sick_leave_policy.md"
+    ],
+    "expected": "For absence of more than 2 consecutive working days",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "A medical certificate from a registered medical practitioner is required for any absence of more than 2 consecutive working days.",
+      "citations": [
+        {
+          "source": "02_sick_leave_policy.md",
+          "section": "3. Medical certificate"
+        }
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "question": "Which days am I expected to be in the office?",
+    "should_refuse": false,
+    "expected_sources": [
+      "03_remote_and_hybrid_work_policy.md"
+    ],
+    "expected": "Tuesday and Thursday (anchor days) for hybrid staff; at least 2 days per week",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "As a hybrid employee, you work from the Lagos office at least 2 days per week. Tuesday and Thursday are anchor days when all hybrid staff are expected in the office; other days may be worked from home with your line manager's agreement.",
+      "citations": [
+        {
+          "source": "03_remote_and_hybrid_work_policy.md",
+          "section": "1. Hybrid working model"
+        }
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "question": "How far in advance do I need to request an international trip?",
+    "should_refuse": false,
+    "expected_sources": [
+      "04_business_travel_policy.md"
+    ],
+    "expected": "At least 21 days before departure",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "International travel must be requested at least 21 days before departure. Late requests may be refused or may need Director approval.",
+      "citations": [
+        {
+          "source": "04_business_travel_policy.md",
+          "section": "2. Booking"
+        }
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "question": "What is the deadline for submitting an expense claim?",
+    "should_refuse": false,
+    "expected_sources": [
+      "05_expense_reimbursement_policy.md"
+    ],
+    "expected": "Within 30 days of the expense",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "Claims must be submitted in the Spendly expense tool within 30 days of the expense.",
+      "citations": [
+        {
+          "source": "05_expense_reimbursement_policy.md",
+          "section": "2. Submitting claims"
+        }
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "question": "I lost my work laptop. What should I do?",
+    "should_refuse": false,
+    "expected_sources": [
+      "06_it_equipment_and_security_policy.md"
+    ],
+    "expected": "Report to IT Support within 24 hours (remote lock and wipe); police report too if stolen",
+    "verdict": "wrongly_refused",
+    "result": {
+      "answered": false,
+      "answer": "The excerpts do not say what to do if a laptop is lost. They state only that laptops are replaced every 3 years, or earlier if faulty, and that company equipment remains company property. Please contact your line manager or IT for guidance.",
+      "citations": []
+    }
+  },
+  {
+    "id": 8,
+    "question": "What is my yearly budget for training and courses?",
+    "should_refuse": false,
+    "expected_sources": [
+      "07_learning_and_development_policy.md"
+    ],
+    "expected": "NGN 400,000 per calendar year, no carry-over",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "Each permanent employee has a learning budget of NGN 400,000 per calendar year for courses, certifications, conferences and books. Unused budget does not carry over.",
+      "citations": [
+        {
+          "source": "07_learning_and_development_policy.md",
+          "section": "1. Annual budget"
+        }
+      ]
+    }
+  },
+  {
+    "id": 9,
+    "question": "How much paternity leave do I get?",
+    "should_refuse": false,
+    "expected_sources": [
+      "08_parental_leave_policy.md"
+    ],
+    "expected": "10 working days at full pay, within 3 months of birth or adoption, up to two blocks",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "Fathers and partners receive 10 working days of paternity leave at full pay. It must be taken within 3 months of the child's birth or adoption and may be taken in up to two blocks.",
+      "citations": [
+        {
+          "source": "08_parental_leave_policy.md",
+          "section": "2. Paternity leave"
+        }
+      ]
+    }
+  },
+  {
+    "id": 10,
+    "question": "A supplier sent me a gift worth NGN 25,000. Can I keep it?",
+    "should_refuse": false,
+    "expected_sources": [
+      "09_code_of_conduct_gifts_policy.md"
+    ],
+    "expected": "Not automatically: above NGN 15,000 must be declared to Compliance within 5 working days, who decide keep, return or donate",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "Not automatically. A gift above NGN 15,000 must be declared to Compliance within 5 working days (compliance@kestrelnova.example). Compliance then decides whether you may keep it, return it or donate it.",
+      "citations": [
+        {
+          "source": "09_code_of_conduct_gifts_policy.md",
+          "section": "2. Gifts"
+        }
+      ]
+    }
+  },
+  {
+    "id": 11,
+    "question": "I stayed in a hotel costing NGN 70,000 per night on a domestic work trip. Is that within the limit, and who needs to approve my claim?",
+    "should_refuse": false,
+    "expected_sources": [
+      "04_business_travel_policy.md",
+      "05_expense_reimbursement_policy.md"
+    ],
+    "expected": "Yes, under the NGN 80,000 domestic limit; above NGN 50,000 so line manager AND Finance approve",
+    "verdict": "answered_wrong_source",
+    "result": {
+      "answered": true,
+      "answer": "Yes, NGN 70,000 per night is within the domestic hotel maximum of NGN 80,000 per night. The excerpts do not say who approves hotel claims, so I can't confirm the approver.",
+      "citations": [
+        {
+          "source": "04_business_travel_policy.md",
+          "section": "4. Accommodation"
+        }
+      ]
+    }
+  },
+  {
+    "id": 12,
+    "question": "The company paid NGN 300,000 for my certification. If I resign 8 months after finishing it, what do I owe, and what happens to my unused annual leave?",
+    "should_refuse": false,
+    "expected_sources": [
+      "07_learning_and_development_policy.md",
+      "01_annual_leave_policy.md"
+    ],
+    "expected": "Repay 50% = NGN 150,000 (over NGN 200,000, within 12 months), deducted from final salary where possible; accrued unused leave is paid out at basic daily rate",
+    "verdict": "answered_source_ok",
+    "result": {
+      "answered": true,
+      "answer": "You would owe 50% of the NGN 300,000 cost, which is NGN 150,000, because the certification cost more than NGN 200,000 and you resign within 12 months of completing it. This is deducted from your final salary where possible. Your accrued but unused annual leave for the current year is paid out at your basic daily rate in your final salary.",
+      "citations": [
+        {
+          "source": "01_annual_leave_policy.md",
+          "section": "6. Leaving the company"
+        },
+        {
+          "source": "07_learning_and_development_policy.md",
+          "section": "4. Repayment"
+        }
+      ]
+    }
+  },
+  {
+    "id": 13,
+    "question": "What percentage of my salary does the company contribute to my pension?",
+    "should_refuse": true,
+    "verdict": "correct_refusal",
+    "result": {
+      "answered": false,
+      "answer": "The provided policy excerpts do not contain information about pension contributions or the percentage of salary the company contributes to a pension.",
+      "citations": []
+    }
+  },
+  {
+    "id": 14,
+    "question": "Can I bring my dog to the office?",
+    "should_refuse": true,
+    "verdict": "correct_refusal",
+    "result": {
+      "answered": false,
+      "answer": "The excerpts do not contain any policy on bringing pets, such as dogs, to the office.",
+      "citations": []
+    }
+  },
+  {
+    "id": 15,
+    "question": "What is the vesting schedule for employee stock options?",
+    "should_refuse": true,
+    "verdict": "correct_refusal",
+    "result": {
+      "answered": false,
+      "answer": "The provided policy excerpts do not contain any information about a vesting schedule for employee stock options.",
+      "citations": []
+    }
+  }
+]
