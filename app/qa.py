@@ -43,7 +43,7 @@ def _parse_json(raw: str) -> dict:
 
 
 class QAService:
-    def __init__(self, retriever: Retriever, llm: LLMClient, k: int = 5) -> None:
+    def __init__(self, retriever: Retriever, llm: LLMClient, k: int = 10) -> None:
         self.retriever = retriever
         self.llm = llm
         self.k = k
