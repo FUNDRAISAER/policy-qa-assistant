@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from app.loader import load_chunks
-from app.qa import NOT_FOUND, QAService, _parse_json
+from app.qa import NOT_FOUND, QAService, _clean, _parse_json
 from app.retriever import Retriever, normalise
 
 POLICY_DIR = Path(__file__).resolve().parent.parent / "data" / "policies"
@@ -61,13 +61,43 @@ def test_regression_hotel_approvals_chunk_within_top_10():
 
 
 # --- QA service ---
-def test_valid_answer_maps_excerpt_number_to_real_citation():
-    reply = json.dumps({"answered": True, "answer": "20 days", "sources": [1]})
-    result = make_service(FakeLLM(reply)).ask("How many days of annual leave do I get?")
-    assert result.answered
-    assert len(result.citations) == 1
-    assert result.citations[0].source.endswith(".md")
+CLAIMS_QUOTE = (
+    "Travel costs not booked by the Travel Desk (for example taxis) "
+    "are claimed under the Expense Reimbursement Policy (FIN-01)."
+    )
+TAXI_Q = "How do I claim a taxi fare on a business trip?"
 
+
+def _claims_excerpt_number() -> int:
+    hits = Retriever(load_chunks(POLICY_DIR)).search(TAXI_Q, k=10)
+    return next(
+        i for i, (c, _) in enumerate(hits, start=1)
+        if c.source.startswith("04") and c.section == "6. Claims"
+    )
+
+
+def _source_text() -> str:
+    return (POLICY_DIR / "04_business_travel_policy.md").read_text(encoding="utf-8")
+
+
+def test_citation_matches_contract_and_quote_is_verbatim():
+    reply = json.dumps({
+        "answered": True, "answer": "Claim under FIN-01.",
+        "sources": [{"excerpt": _claims_excerpt_number(), "quote": CLAIMS_QUOTE}],
+    })
+    cite = make_service(FakeLLM(reply)).ask(TAXI_Q).citations[0]
+    assert (cite.doc_id, cite.section) == ("04_business_travel_policy", "6")
+    assert _clean(cite.quote) in _clean(_source_text())
+
+
+def test_paraphrased_quote_is_snapped_to_a_real_source_line():
+    reply = json.dumps({
+        "answered": True, "answer": "Claim under FIN-01.",
+        "sources": [{"excerpt": _claims_excerpt_number(),
+                     "quote": "taxis are claimed under the expense policy"}],
+    })
+    cite = make_service(FakeLLM(reply)).ask(TAXI_Q).citations[0]
+    assert _clean(cite.quote) in _clean(_source_text())
 
 def test_invented_citation_number_means_no_answer():
     reply = json.dumps({"answered": True, "answer": "made up", "sources": [99]})

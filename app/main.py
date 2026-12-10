@@ -4,9 +4,12 @@ from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.llm import build_llm_from_env
 from app.loader import load_chunks
@@ -20,15 +23,24 @@ POLICY_DIR = Path(os.getenv("POLICY_DIR", "data/policies"))
 
 
 class AskRequest(BaseModel):
-    question: str = Field(min_length=3, max_length=1000)
+    question: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("question")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("question must not be blank")
+        return value
 
 
 class CitationOut(BaseModel):
-    source: str
+    doc_id: str
     section: str
+    quote: str
 
 
 class AskResponse(BaseModel):
+    question: str
     answered: bool
     answer: str
     citations: list[CitationOut]
@@ -43,6 +55,19 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, __: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={"error": "Invalid request: 'question' must be a non-blank string of 1-1000 characters."},
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"error": str(exc.detail)})
+
+
 @lru_cache
 def get_service() -> QAService:
     retriever = Retriever(load_chunks(POLICY_DIR))
@@ -55,15 +80,22 @@ def health() -> dict:
 
 
 @app.post("/ask", response_model=AskResponse)
-def ask(req: AskRequest) -> AskResponse:
+def ask(req: AskRequest):
     try:
         result = get_service().ask(req.question)
     except Exception:
         # Log details server-side; never leak keys or stack traces to the client.
         logger.exception("Failed to answer question")
-        raise HTTPException(status_code=502, detail="The assistant failed to produce an answer.")
+        return JSONResponse(
+            status_code=500,
+            content={"error": "The assistant failed to produce an answer."},
+        )
     return AskResponse(
+        question=req.question,
         answered=result.answered,
         answer=result.answer,
-        citations=[CitationOut(source=c.source, section=c.section) for c in result.citations],
+        citations=[
+            CitationOut(doc_id=c.doc_id, section=c.section, quote=c.quote)
+            for c in result.citations
+        ],
     )

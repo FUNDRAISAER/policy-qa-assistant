@@ -5,10 +5,20 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Chunk:
-    source: str   # file name, used for citations
-    title: str    # e.g. "Annual Leave Policy"
-    section: str  # e.g. "5. Carrying over leave"
-    text: str
+    source: str   # file name, e.g. "04_business_travel_policy.md"
+    title: str    # e.g. "Business Travel Policy"
+    section: str  # full heading, e.g. "4. Accommodation"
+    text: str     # title + heading + body: what retrieval searches
+    body: str     # section text exactly as in the file: what quotes come from
+
+    @property
+    def doc_id(self) -> str:
+        return self.source.removesuffix(".md")
+
+    @property
+    def section_no(self) -> str:
+        match = re.match(r"\s*(\d+)", self.section)
+        return match.group(1) if match else self.section
 
 
 def load_chunks(policy_dir: Path) -> list[Chunk]:
@@ -31,7 +41,7 @@ def _split_document(source: str, raw: str) -> list[Chunk]:
     for section in sections:
         heading, _, body = section.partition("\n")
         heading = heading.strip()
-        # title + heading are included in the text so they help retrieval
-        text = f"{title} - {heading}\n{body.strip()}"
-        chunks.append(Chunk(source=source, title=title, section=heading, text=text))
+        body = body.strip()
+        text = f"{title} - {heading}\n{body}"
+        chunks.append(Chunk(source=source, title=title, section=heading, text=text, body=body))
     return chunks
