@@ -17,14 +17,28 @@ This implementation uses **TF-IDF rather than embeddings**. It is a small lexica
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
+source .venv/bin/activate
+# Windows:
+.venv\Scripts\Activate.ps1
+
 pip install -r requirements.txt
-cp .env.example .env             # Windows: Copy-Item .env.example .env
-# edit .env: set LLM_API_KEY (never commit it)
+
+#Then confirm the install actually took:
+python -c "import uvicorn, fastapi, sklearn, anthropic; print('imports ok')"
+
+#If it prints imports ok, carry on with the rest of the test:
+cp .env.example .env
+# Windows:
+Copy-Item .env.example .env
+# edit
+.env: set LLM_API_KEY (never commit it)
+
+If every request returns 500 with `401` in the server log, `LLM_API_KEY` is wrong or still the placeholder.
+
 python run.py                    # listens on PORT (default 8000)
 ```
 
-Check it: `GET http://127.0.0.1:8000/health`, then `POST /ask` with `{"question": "..."}`.
+Check it: `GET http://127.0.0.1:8000/health`, then`GET http://127.0.0.1:8000/docs` `POST /ask` with `{"question": "..."}`.
 Tests: `python -m pytest -q`. Evaluation: `python scripts/run_eval.py eval/test_questions.csv results.csv`.
 
 ## Models used
