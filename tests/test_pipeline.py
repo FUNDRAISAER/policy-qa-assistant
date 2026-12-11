@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from app.loader import load_chunks
 from app.qa import NOT_FOUND, QAService, _clean, _parse_json
 from app.retriever import Retriever, normalise
@@ -137,3 +139,26 @@ def test_empty_answered_text_is_refused():
     assert not result.answered
     assert result.answer == NOT_FOUND
     assert result.citations == []
+
+
+class FlakyLLM:
+    def __init__(self, replies):
+        self.replies = list(replies)
+
+    def complete(self, system, user):
+        return self.replies.pop(0)
+
+
+def test_one_malformed_reply_is_retried():
+    good = json.dumps({"answered": False, "answer": "x", "sources": []})
+    result = make_service(FlakyLLM(["not json at all", good])).ask(
+        "How many days of annual leave do I get?"
+    )
+    assert not result.answered
+
+
+def test_two_malformed_replies_still_fail():
+    with pytest.raises(ValueError):
+        make_service(FlakyLLM(["nope", "still nope"])).ask(
+            "How many days of annual leave do I get?"
+        )

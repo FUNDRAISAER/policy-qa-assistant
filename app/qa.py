@@ -1,5 +1,6 @@
 ﻿import json
 import re
+import time
 from dataclasses import dataclass
 
 from app.llm import LLMClient
@@ -111,6 +112,21 @@ class QAService:
         self.llm = llm
         self.k = k
 
+    def _ask_model(self, user_msg: str) -> dict:
+        started = time.monotonic()
+        last_error: Exception | None = None
+        for _ in range(2):  # one retry for malformed output only
+            try:
+                data = _parse_json(self.llm.complete(SYSTEM_PROMPT, user_msg))
+                if isinstance(data, dict):
+                    return data
+                raise ValueError("Model JSON was not an object")
+            except ValueError as exc:  # JSONDecodeError is a ValueError
+                last_error = exc
+                if time.monotonic() - started > 20:  # stay inside the 60s limit
+                    break
+        raise last_error
+
     def ask(self, question: str) -> Answer:
         hits = self.retriever.search(question, k=self.k)
         if not hits or hits[0][1] < MIN_SCORE:
@@ -121,7 +137,7 @@ class QAService:
             for i, (chunk, _) in enumerate(hits, start=1)
         )
         user_msg = f"Policy excerpts:\n\n{excerpts}\n\nQuestion: {question}"
-        data = _parse_json(self.llm.complete(SYSTEM_PROMPT, user_msg))
+        data = self._ask_model(user_msg)
 
         if not data.get("answered"):
             return Answer(False, NOT_FOUND, [])

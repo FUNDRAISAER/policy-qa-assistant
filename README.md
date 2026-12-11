@@ -42,6 +42,8 @@ Tests: `python -m pytest -q`. Evaluation: `python scripts/run_eval.py` (writes `
 
 Baseline before tuning (top 5 chunks): 10 / 12 answered correctly, 3 / 3 refused, 2 failures (#7 lost laptop, #11 hotel approval). Retrieval ranked the needed chunks 8th and 7th, so the model never saw them and correctly said the excerpts didn't cover it. Raising k to 10 fixed both. Because I tuned k on these same questions, the final score is optimistic. Full per-question detail is in `results.csv`.
 
+One request in the first evaluation runs (question 11) returned a 500. I could not reproduce it or confirm a traceback cause. I added one retry for malformed model output with two pipeline regression tests. Across three further full stability runs, there were 0 failures; each run produced 12 correct answers and 3 correct refusals.
+
 ## Start the service
 
 ```powershell
