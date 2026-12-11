@@ -15,44 +15,32 @@ This implementation uses **TF-IDF rather than embeddings**. It is a small lexica
 
 ## Setup
 
-Prerequisites:
-
-- Python 3.10 or newer
-- `pip` and `venv`
-- An Anthropic API key or an OpenAI-compatible API endpoint and key
-
-Windows setup:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
-```
-
-macOS/Linux setup:
-
 ```bash
 python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-cp .env.example .env
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cp .env.example .env             # Windows: copy .env.example .env
+# edit .env: set LLM_API_KEY (never commit it)
+python run.py                    # listens on PORT (default 8000)
 ```
 
-Edit `.env`. Never commit this file:
+Check it: `GET http://127.0.0.1:8000/health`, then `POST /ask` with `{"question": "..."}`.
+Tests: `python -m pytest -q`. Evaluation: `python scripts/run_eval.py` (writes `results.csv`).
 
-```dotenv
-LLM_PROVIDER=anthropic
-LLM_API_KEY=your-key-here
-LLM_MODEL=claude-haiku-5-5
-LLM_BASE_URL=
-CORS_ORIGINS=*
-POLICY_DIR=data/policies
-PORT=8000
-HOST=0.0.0.0
-```
+## Models used
 
-`LLM_PROVIDER=openai` enables the OpenAI-compatible adapter. Set `LLM_BASE_URL` for providers or local servers that expose an OpenAI-compatible chat endpoint.
+- **LLM:** Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API. This is the only provider I have tested. Any other model works through `LLM_PROVIDER` / `LLM_MODEL` / `LLM_BASE_URL`; the OpenAI-compatible adapter is implemented but untested.
+- **Embedding model:** none. Retrieval is TF-IDF (scikit-learn, unigrams and bigrams) with a plural-stripping normaliser. With 48 short chunks it needs no model download and no extra setup for whoever runs the project. The cost is that it cannot match synonyms. Both baseline failures were vocabulary mismatches, so embeddings are the first improvement I would make.
+
+## Results (15 official questions)
+
+|                    | Count              |
+| ------------------ | ------------------ |
+| Answered correctly | 12 / 12 answerable |
+| Correctly refused  | 3 / 3              |
+| Failures           | 0                  |
+
+Baseline before tuning (top 5 chunks): 10 / 12 answered correctly, 3 / 3 refused, 2 failures (#7 lost laptop, #11 hotel approval). Retrieval ranked the needed chunks 8th and 7th, so the model never saw them and correctly said the excerpts didn't cover it. Raising k to 10 fixed both. Because I tuned k on these same questions, the final score is optimistic. Full per-question detail is in `results.csv`.
 
 ## Start the service
 
