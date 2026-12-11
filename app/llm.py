@@ -10,7 +10,7 @@ class AnthropicClient:
     def __init__(self, api_key: str, model: str) -> None:
         import anthropic
 
-        self._client = anthropic.Anthropic(api_key=api_key)
+        self._client = anthropic.Anthropic(api_key=api_key, timeout=25.0, max_retries=1)
         self._model = model
 
     def complete(self, system: str, user: str) -> str:
@@ -29,7 +29,7 @@ class OpenAICompatibleClient:
     def __init__(self, api_key: str, model: str, base_url: str | None) -> None:
         from openai import OpenAI
 
-        self._client = OpenAI(api_key=api_key, base_url=base_url)
+        self._client = OpenAI(api_key=api_key, base_url=base_url, timeout=25.0, max_retries=1)
         self._model = model
 
     def complete(self, system: str, user: str) -> str:

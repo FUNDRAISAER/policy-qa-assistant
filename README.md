@@ -19,17 +19,17 @@ This implementation uses **TF-IDF rather than embeddings**. It is a small lexica
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env             # Windows: copy .env.example .env
+cp .env.example .env             # Windows: Copy-Item .env.example .env
 # edit .env: set LLM_API_KEY (never commit it)
 python run.py                    # listens on PORT (default 8000)
 ```
 
 Check it: `GET http://127.0.0.1:8000/health`, then `POST /ask` with `{"question": "..."}`.
-Tests: `python -m pytest -q`. Evaluation: `python scripts/run_eval.py` (writes `results.csv`).
+Tests: `python -m pytest -q`. Evaluation: `python scripts/run_eval.py eval/test_questions.csv results.csv`.
 
 ## Models used
 
-- **LLM:** Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API. This is the only provider I have tested. Any other model works through `LLM_PROVIDER` / `LLM_MODEL` / `LLM_BASE_URL`; the OpenAI-compatible adapter is implemented but untested.
+- **LLM:** Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API. This is the only provider I have tested. Other models should work through `LLM_PROVIDER` / `LLM_MODEL` / `LLM_BASE_URL`; the OpenAI-compatible adapter is implemented but untested.
 - **Embedding model:** none. Retrieval is TF-IDF (scikit-learn, unigrams and bigrams) with a plural-stripping normaliser. With 48 short chunks it needs no model download and no extra setup for whoever runs the project. The cost is that it cannot match synonyms. Both baseline failures were vocabulary mismatches, so embeddings are the first improvement I would make.
 
 ## Results (15 official questions)
@@ -40,23 +40,15 @@ Tests: `python -m pytest -q`. Evaluation: `python scripts/run_eval.py` (writes `
 | Correctly refused  | 3 / 3              |
 | Failures           | 0                  |
 
-Baseline before tuning (top 5 chunks): 10 / 12 answered correctly, 3 / 3 refused, 2 failures (#7 lost laptop, #11 hotel approval). Retrieval ranked the needed chunks 8th and 7th, so the model never saw them and correctly said the excerpts didn't cover it. Raising k to 10 fixed both. Because I tuned k on these same questions, the final score is optimistic. Full per-question detail is in `results.csv`.
+The 12 answered questions are IDs 1–12. The 3 unsupported questions are IDs 13–15: pension contribution percentage, bringing a dog to the office, and employee stock-option vesting schedule.
 
-One request in the first evaluation runs (question 11) returned a 500. I could not reproduce it or confirm a traceback cause. I added one retry for malformed model output with two pipeline regression tests. Across three further full stability runs, there were 0 failures; each run produced 12 correct answers and 3 correct refusals.
+Baseline before tuning (top 5 chunks): 10 / 12 answered correctly, 3 / 3 refused, 2 failures (#7 lost laptop, #11 hotel approval). Retrieval ranked the needed chunks 8th and 7th, so the model never saw them and correctly said the excerpts didn't cover it. Raising k to 10 fixed both. Because I tuned k on these same questions, the final score is optimistic.
 
-## Start the service
+One request during the first evaluation runs (question 11) returned a 500. I could not reproduce it or recover the traceback. I added one retry for malformed model output with two pipeline regression tests. Afterwards, 10 repeated requests for question 11 all succeeded, and three further full stability runs had 0 failures; each run produced 12 correct answers and 3 correct refusals.
 
-```powershell
-python app/run.py
-```
+The evaluator's source/citation checks passed for the saved root `results.csv` run. Full per-question detail is in `results.csv`.
 
-Or use Uvicorn directly:
-
-```powershell
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-The interactive API documentation is available at `http://127.0.0.1:8000/docs`.
+A further 12 questions I wrote (not used for tuning, but written with the policies open) scored 12/12: 9 correct answers and 3 correct refusals.
 
 ## Health check
 
@@ -142,14 +134,14 @@ With the virtual environment active:
 python -m pytest -q
 ```
 
-The tests use `FakeLLM` implementations and real policy files. They run offline and do not require provider credentials. Verified test count: 13 passing tests.
+The tests use `FakeLLM` implementations and real policy files. They run offline and do not require provider credentials.
 
 ## Run the 15-question evaluation
 
 Start the API first, then run:
 
 ```powershell
-python scripts/run_eval.py
+python scripts/run_eval.py eval/test_questions.csv results.csv
 ```
 
 The script:
@@ -158,33 +150,14 @@ The script:
 - sends every question to `POST /ask`;
 - validates whether returned quotes exist in the source document;
 - checks expected source documents;
-- writes `eval/results.csv`;
+- writes `results.csv` at the repository root.
 
 The API URL can be overridden:
 
 ```powershell
 $env:API_URL="http://127.0.0.1:8000/ask"
-python scripts/run_eval.py
+python scripts/run_eval.py eval/test_questions.csv results.csv
 ```
-
-## Evaluation summary
-
-Final manual/source-grounded evaluation of the saved 15-question API run:
-
-| Metric           | Count |
-| ---------------- | ----: |
-| Total questions  |    15 |
-| Correct answers  |    12 |
-| Correct refusals |     3 |
-| Failures         |     0 |
-
-The 12 answered questions are IDs 1–12. The 3 unsupported questions are IDs 13–15 and were refused correctly:
-
-- pension contribution percentage;
-- bringing a dog to the office;
-- employee stock-option vesting schedule.
-
-The evaluator's source/citation checks passed for the saved run. Answers and outcomes in `eval/results.csv` should still be rechecked after provider/model changes because model wording and retrieval can vary.
 
 ## Design decisions
 
@@ -194,6 +167,7 @@ The evaluator's source/citation checks passed for the saved run. Answers and out
 - **Cosine similarity:** scores lexical TF-IDF question/chunk overlap.
 - **Citation by excerpt number:** the model cannot directly name a source; the application maps a number to a retrieved chunk.
 - **No valid citation, no answer:** exact source-line validation is enforced in code rather than relying on the prompt alone.
+- **Why refusal has three layers.** A retrieval-score threshold alone could not separate answerable from unanswerable questions. With my first retriever, "What is the dress code?" scored 0.16, while the correct match for the alcohol question scored 0.22, because "code" matched "Code of Conduct". So the score floor (0.05) only catches questions with almost no word overlap and saves a model call. The model is told to answer only from the excerpts and decides whether they cover the question. Finally, the code requires at least one citation whose quote matches a real line in the source, so an uncited answer can never be returned. The trade-off is that a borderline question may be refused if its citation can't be verified.
 - **Provider adapter:** Anthropic and OpenAI-compatible providers share a `complete(system, user)` protocol.
 
 ## Known limitations
@@ -206,14 +180,17 @@ The evaluator's source/citation checks passed for the saved run. Answers and out
 - The Anthropic path is the default and tested provider configuration; the OpenAI-compatible path is implemented but should be separately tested.
 - No authentication or rate limiting is implemented.
 - CORS defaults to `*` and must be restricted for production.
-- Provider calls have no application-level retry or circuit-breaker policy.
+- Model calls have a 25-second timeout with one SDK retry, plus one retry for malformed model output. There is no circuit breaker.
 
 ## Project structure
 
 ```text
-app/        Loader, retriever, LLM adapters, QA service, FastAPI app
- data/       Fictional policy documents
- eval/       15 official test questions and results.csv
- scripts/    Evaluation and retrieval diagnostics
- tests/      Offline pipeline tests
+app/            loader, retriever, LLM adapters, QA service, FastAPI app
+data/policies/  the 10 policy documents
+eval/           official test questions and my extra questions
+scripts/        evaluation runner, contract check, retrieval diagnostics
+tests/          offline pipeline tests and repo hygiene checks
+run.py          service entry point (PORT environment variable)
+results.csv     evaluation results for the 15 questions
+.env.example    settings template (copy to .env)
 ```
