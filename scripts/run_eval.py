@@ -170,7 +170,7 @@ def main() -> None:
         elapsed = time.time() - start
 
         outcome, notes = draft_outcome(reference.get(q["question"]), result)
-        citations = ";".join(f"{c['doc_id']}#{c['section']}" for c in result["citations"]) if result else ""
+        citations = ";".join(dict.fromkeys(f"{c['doc_id']}#{c['section']}" for c in result["citations"])) if result else ""
         rows.append({
             "id": q["id"],
             "question": q["question"],
